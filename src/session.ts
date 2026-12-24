@@ -1,5 +1,5 @@
 import { Entry } from '@napi-rs/keyring'
-import { NeedsLogin, parseError } from './errors'
+import { MbError, NeedsLogin, parseError } from './errors'
 
 // ── Keychain ─────────────────────────────────────────────────────────────────
 // Token lives in the OS keychain, keyed by backend host, so dev and prod tokens
@@ -20,7 +20,23 @@ export function getToken(host: string): string | null {
 }
 
 export function setToken(host: string, token: string): void {
-  entry(host).setPassword(token)
+  try {
+    entry(host).setPassword(token)
+  } catch (e) {
+    // The keychain is the OS credential store (Windows Credential Manager, macOS Keychain,
+    // Linux Secret Service). A write can fail when it's locked, disabled, or restricted by
+    // policy — common on locked-down corporate Windows. `getToken` degrades silently, but a
+    // failed *write* means login can't persist, so surface it clearly with the env-var escape
+    // hatch instead of leaking a raw native error.
+    const detail = e instanceof Error ? e.message : String(e)
+    throw new MbError(
+      `Couldn't save your login to the OS keychain (${detail}).\n` +
+        `  This is Windows Credential Manager / macOS Keychain / Linux Secret Service.\n` +
+        `  If it's disabled or restricted, set MB_AI_TOKEN=<jwt> to run without the keychain.`,
+      'KEYCHAIN_WRITE_FAILED',
+      1,
+    )
+  }
 }
 
 export function clearToken(host: string): void {
