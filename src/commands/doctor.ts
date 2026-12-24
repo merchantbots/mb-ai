@@ -157,6 +157,18 @@ export async function doctorCommand(opts: { backendUrl?: string }): Promise<void
   }
   console.log(`${label('claude')}${claudeLine}`)
 
+  // The only OS binary we shell out to besides `claude` (skills extraction). Ships with macOS,
+  // Linux, and Windows 10 1809+ — Claude Code's own floor — so it's present on every supported OS,
+  // but surface it here so a rare gap shows up in `doctor` instead of silently dropping skills.
+  let tarLine = `${c.yellow('not found on PATH')}  ${c.dim('(needed to unpack skills)')}`
+  try {
+    const { stdout } = await execa('tar', ['--version'])
+    tarLine = stdout.split('\n')[0].trim()
+  } catch {
+    // leave the not-found hint
+  }
+  console.log(`${label('tar')}${tarLine}`)
+
   // The logged-in Claude account's usage (local read; this is what a launch reports upstream).
   console.log('')
   for (const line of usageLines()) console.log(line)
