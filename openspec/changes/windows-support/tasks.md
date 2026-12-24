@@ -1,8 +1,10 @@
 ## 1. Keychain write hardening
 
-- [x] 1.1 Wrap `setToken` in `src/session.ts` so a keyring write failure throws a clear `MbError`
-      (`KEYCHAIN_WRITE_FAILED`) naming the OS credential store and the `MB_AI_TOKEN` fallback
+- [x] 1.1 Make `setToken` in `src/session.ts` best-effort: on a keyring write failure, warn
+      (naming the OS credential store and the `MB_AI_TOKEN` fallback) and continue the session with
+      the in-memory token, instead of leaking a raw native error or aborting the run
 - [x] 1.2 Keep `getToken` degrading silently to `null` (read failures are non-fatal)
+- [x] 1.3 Never print the token itself when warning (secrets stay out of logs)
 
 ## 2. Diagnostics and messaging
 

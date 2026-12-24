@@ -8,8 +8,10 @@ closes the gaps so a Windows (or Linux) desktop gets the same behavior macOS alr
 ## What Changes
 
 - **Keychain write failures are handled.** `setToken` previously let a native keyring error escape
-  raw (e.g. `KeyRevoked`). It now throws a clear, actionable error naming the OS credential store
-  and the `MB_AI_TOKEN` fallback — the locked-down-corporate-Windows case.
+  raw (e.g. `KeyRevoked`) and aborted the run. It's now best-effort: on a write failure it warns
+  (naming the OS credential store and the `MB_AI_TOKEN` fallback) and continues the session with
+  the token just obtained — so the locked-down-corporate-Windows case still works (re-login next
+  run, or set `MB_AI_TOKEN` to stop the prompts).
 - **`mb-ai doctor` gained a `tar` readiness line** next to `claude`, so the one OS binary skills
   extraction depends on is visible in the diagnostics on every platform.
 - **The `claude`-not-found message names the native Windows installer** (`irm …/install.ps1`),
