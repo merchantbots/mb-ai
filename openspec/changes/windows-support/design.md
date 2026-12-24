@@ -50,8 +50,9 @@ headless Linux box can't exercise (no Secret Service) — that's the Windows box
 ## Risks / Trade-offs
 
 - **Keychain write on restricted Windows**: if Credential Manager is disabled by group policy, the
-  guard turns a raw error into guidance + the `MB_AI_TOKEN` fallback. It does not silently continue
-  (login couldn't persist), which is the correct failure.
+  write is best-effort — the launcher warns (with the `MB_AI_TOKEN` fallback) and continues the
+  current session with the token it just obtained, so the user isn't locked out. Only persistence
+  across runs is lost (re-login next time). The token is never printed.
 - **`tar.exe` absence** (pre-1809 or a stripped PATH): skills degrade gracefully to "launch without
   skills" with a warning; the session is never blocked. Below Claude Code's own OS floor anyway.
 - **Unverified until the Windows box**: the live Credential Manager round-trip and `tar.exe`

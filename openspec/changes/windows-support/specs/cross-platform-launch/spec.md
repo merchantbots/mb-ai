@@ -4,9 +4,9 @@
 
 The launcher SHALL store and read the backend token through the operating system's credential
 store (Windows Credential Manager, macOS Keychain, Linux Secret Service), keyed by backend host.
-A keychain read failure SHALL degrade silently to "no token". A keychain write failure SHALL fail
-with an actionable message that names the credential store and the `MB_AI_TOKEN` fallback, never a
-raw native error.
+A keychain read failure SHALL degrade silently to "no token". A keychain write failure SHALL NOT
+abort the session: it SHALL warn (naming the credential store and the `MB_AI_TOKEN` fallback) and
+continue with the token already obtained in memory, and SHALL NOT print the token.
 
 #### Scenario: Token persists across runs via the keychain
 
@@ -17,8 +17,9 @@ raw native error.
 
 - **WHEN** `mb-ai login` succeeds against the backend but the keychain write fails (locked,
   disabled, or policy-restricted)
-- **THEN** the launcher exits with a message naming the OS credential store and instructing the
-  user to set `MB_AI_TOKEN=<jwt>` to run without the keychain
+- **THEN** the launcher warns that the login was not saved, continues the current session with the
+  in-memory token, and tells the user they will be prompted again next run or can set
+  `MB_AI_TOKEN=<jwt>`
 
 #### Scenario: Environment token bypasses the keychain
 

@@ -1,5 +1,6 @@
 import { Entry } from '@napi-rs/keyring'
-import { MbError, NeedsLogin, parseError } from './errors'
+import { NeedsLogin, parseError } from './errors'
+import { warn } from './log'
 
 // ── Keychain ─────────────────────────────────────────────────────────────────
 // Token lives in the OS keychain, keyed by backend host, so dev and prod tokens
@@ -20,21 +21,19 @@ export function getToken(host: string): string | null {
 }
 
 export function setToken(host: string, token: string): void {
+  // Best-effort, like getToken. The keychain (Windows Credential Manager / macOS Keychain /
+  // Linux Secret Service) only *persists* the login for next time; a write can fail when it's
+  // locked, disabled, or policy-restricted (common on locked-down corporate Windows). Don't abort
+  // — the caller already holds a valid token in memory for this session. Warn so the user knows
+  // they'll be prompted again next run (or can set MB_AI_TOKEN to skip the keychain). Never print
+  // the token itself (secrets stay out of logs).
   try {
     entry(host).setPassword(token)
   } catch (e) {
-    // The keychain is the OS credential store (Windows Credential Manager, macOS Keychain,
-    // Linux Secret Service). A write can fail when it's locked, disabled, or restricted by
-    // policy — common on locked-down corporate Windows. `getToken` degrades silently, but a
-    // failed *write* means login can't persist, so surface it clearly with the env-var escape
-    // hatch instead of leaking a raw native error.
     const detail = e instanceof Error ? e.message : String(e)
-    throw new MbError(
-      `Couldn't save your login to the OS keychain (${detail}).\n` +
-        `  This is Windows Credential Manager / macOS Keychain / Linux Secret Service.\n` +
-        `  If it's disabled or restricted, set MB_AI_TOKEN=<jwt> to run without the keychain.`,
-      'KEYCHAIN_WRITE_FAILED',
-      1,
+    warn(
+      `Couldn't save your login to the OS keychain (${detail}); continuing this session.\n` +
+        `  You'll be asked to log in again next time. To skip the keychain, set MB_AI_TOKEN=<jwt>.`,
     )
   }
 }
