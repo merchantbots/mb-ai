@@ -65,6 +65,9 @@ export function writeServersJson(host: string, profile: Profile, token: string):
 
   ensureDirs(host)
   const path = serversJsonPath(host)
+  // ponytail: mode 0o600 is a no-op on Windows (NTFS ignores Unix bits); there the token file falls
+  // back to the user-profile ACL (user + SYSTEM + Admins — other standard users can't read it).
+  // Harden with `icacls` only if that default proves too loose on a real box.
   writeFileSync(path, JSON.stringify({ mcpServers: servers }), { mode: 0o600 })
   return path
 }
@@ -130,7 +133,10 @@ export async function execClaude(
   } catch (e: any) {
     if (e?.code === 'ENOENT') {
       throw new MbError(
-        '`claude` was not found on PATH. Install Claude Code first: npm i -g @anthropic-ai/claude-code',
+        '`claude` was not found on PATH. Install Claude Code first:\n' +
+          '  Windows:      irm https://claude.ai/install.ps1 | iex   (or: winget install Anthropic.ClaudeCode)\n' +
+          '  macOS/Linux:  npm i -g @anthropic-ai/claude-code\n' +
+          'Then open a new terminal so the install dir is on PATH.',
         'CLAUDE_NOT_FOUND',
         127,
       )
