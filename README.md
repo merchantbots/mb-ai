@@ -6,26 +6,64 @@ into `claude`, and hands off. The backend controls behavior — you just run `mb
 
 Runs on macOS, Linux, and **native Windows** (10 1809+ / Server 2019+ — no WSL required).
 
-## Prerequisites
+## Installation
 
-- **Node.js ≥ 18.17**
-- **Claude Code** on your PATH:
-  - macOS / Linux: `npm i -g @anthropic-ai/claude-code`
-  - Windows: `irm https://claude.ai/install.ps1 | iex` (PowerShell), or `winget install Anthropic.ClaudeCode`
+Three one-time installs: **Claude Code**, **Node.js**, then **mb-ai**.
 
-## Install
+### 1. Install Claude Code
 
-Install the global `mb-ai` command from the latest prebuilt release (no build step, no npm registry):
+**macOS:**
+```bash
+npm install -g @anthropic-ai/claude-code
+```
 
+**Windows** (PowerShell) — use the native installer or winget, not npm:
+```powershell
+irm https://claude.ai/install.ps1 | iex
+# or: winget install Anthropic.ClaudeCode
+```
+> On Windows the npm route (`npm i -g @anthropic-ai/claude-code`) needs its post-install script
+> allowed — if the binary doesn't land, add `--allow-scripts=@anthropic-ai/claude-code`. The native
+> installer / winget avoid that.
+
+Open a **new terminal** and verify: `claude --version`.
+
+### 2. Install Node.js
+
+mb-ai needs **Node.js ≥ 18.17**.
+
+**macOS:**
+```bash
+brew install node          # or download from https://nodejs.org
+```
+
+**Windows:**
+```powershell
+winget install OpenJS.NodeJS   # or download from https://nodejs.org
+```
+Verify: `node -v`.
+> Windows: if PowerShell blocks `npm` with *"running scripts is disabled on this system"*, allow
+> local scripts once (no admin needed): `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+### 3. Install mb-ai
+
+Install the global `mb-ai` command from the latest prebuilt release — no build step, no npm registry.
+
+**macOS:**
 ```bash
 npm i -g https://github.com/merchantbots/mb-ai/releases/latest/download/mb-ai.tgz
 ```
 
-To pin a specific version instead:
-
-```bash
-npm i -g https://github.com/merchantbots/mb-ai/releases/download/v0.1.0/mb-ai-0.1.0.tgz
+**Windows** (PowerShell):
+```powershell
+npm i -g https://github.com/merchantbots/mb-ai/releases/latest/download/mb-ai.tgz
 ```
+> Windows: if `mb-ai` is "not recognized" right after install, open a **new terminal** (PATH refresh).
+
+To pin a specific version, use the versioned asset URL, e.g.
+`.../releases/download/v0.11.0/mb-ai-0.11.0.tgz`.
+
+Verify everything: `mb-ai doctor`.
 
 ## Usage
 
