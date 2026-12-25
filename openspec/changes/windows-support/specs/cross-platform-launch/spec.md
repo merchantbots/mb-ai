@@ -1,5 +1,18 @@
 ## ADDED Requirements
 
+### Requirement: Command-line length safety
+
+The launcher SHALL NOT pass the system prompt to `claude` inline on argv. Because the prompt is
+large (~30 KB) and Windows caps a process command line at 32,767 characters, the launcher SHALL
+write the system prompt to a file and pass it with `--system-prompt-file`, which replaces the
+default prompt. The prompt file is not secret and needs no restricted mode.
+
+#### Scenario: Large system prompt launches on Windows
+
+- **WHEN** the launcher starts `claude` on Windows with the backend's ~30 KB system prompt
+- **THEN** the prompt is written to a file and passed via `--system-prompt-file`, the command line
+  stays well under the 32,767-character limit, and `claude` starts (no `spawn ENAMETOOLONG`)
+
 ### Requirement: OS keychain secret storage
 
 The launcher SHALL store and read the backend token through the operating system's credential

@@ -166,6 +166,10 @@ function runLauncher(port, { keepBackend = false, env: extraEnv = {}, claudeBody
     child.stderr.on('data', (d) => { stderr += d })
     child.on('close', (code) => {
       const args = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').split('\0').filter((s) => s.length > 0) : null
+      // The system prompt is passed by file (--system-prompt-file), not inline — capture its
+      // contents before cleanup so assertions can check it (and that argv stays small on Windows).
+      const spfi = args ? args.indexOf('--system-prompt-file') : -1
+      const systemPrompt = spfi !== -1 && existsSync(args[spfi + 1]) ? readFileSync(args[spfi + 1], 'utf8') : null
       const sp = join(backendDir, 'cache', 'servers.json')
       const servers = existsSync(sp)
         ? { mode: (statSync(sp).mode & 0o777).toString(8), body: readFileSync(sp, 'utf8') }
@@ -176,7 +180,7 @@ function runLauncher(port, { keepBackend = false, env: extraEnv = {}, claudeBody
       const pluginDir = pi !== -1 ? args[pi + 1] : null
       rmSync(dir, { recursive: true, force: true })
       if (!keepBackend) rmSync(backendDir, { recursive: true, force: true })
-      resolve({ status: code, stderr, args, servers, skillsState, pluginDir, backendDir })
+      resolve({ status: code, stderr, args, systemPrompt, servers, skillsState, pluginDir, backendDir })
     })
   })
 }
@@ -207,8 +211,8 @@ console.log('[A] happy path')
   const s = await serve({ profile: baseProfile('0.1.0') })
   const r = await runLauncher(s.port); s.close()
   ok(r.status === 0, `exit 0 (got ${r.status})`)
-  ok(r.args?.includes('--system-prompt'), '--system-prompt passed')
-  ok(r.args?.some((a) => a.startsWith('# mb-ai')), 'system prompt passed inline (string)')
+  ok(r.args?.includes('--system-prompt-file'), '--system-prompt-file passed (by file, not inline — Windows arg-length safe)')
+  ok(r.systemPrompt?.startsWith('# mb-ai'), 'system prompt written to the file claude reads')
   ok(r.args?.includes('--mcp-config') && r.args?.includes('--strict-mcp-config'), '--mcp-config + --strict-mcp-config (default ON when profile silent)')
   ok(r.args?.includes('--model') && r.args?.includes('claude-opus-4-8'), 'flags applied (--model)')
   ok(r.args?.includes('mcp__merchantbots') && r.args?.includes('mcp__metrics'), 'server-level allowed-tools passed')
@@ -350,7 +354,7 @@ console.log('[I] usage reporting')
   const s = await serve({ profile: reportNow('0.1.0') })
   const r = await runLauncher(s.port, { env: fix.env })
   ok(r.status === 0, `[I] exit 0 (got ${r.status})`)
-  ok(r.args?.includes('--system-prompt'), '[I] claude still launched after reporting')
+  ok(r.args?.includes('--system-prompt-file'), '[I] claude still launched after reporting')
   ok(s.state.usage.length === 1, `[I] reported once — no exit report without a newer reading (got ${s.state.usage.length})`)
   ok(s.state.unauth === 0, '[I] usage POST carried the Authorization bearer (no 401s)')
   const body = s.state.usage[0]
@@ -430,7 +434,7 @@ console.log('[J] no Claude account → usage skipped')
   const r = await runLauncher(s.port)
   s.close()
   ok(r.status === 0, `[J] exit 0 (got ${r.status})`)
-  ok(r.args?.includes('--system-prompt'), '[J] claude still launched')
+  ok(r.args?.includes('--system-prompt-file'), '[J] claude still launched')
   ok(s.state.usage.length === 0, `[J] no usage reported when not signed into Claude (got ${s.state.usage.length})`)
   ok(!/usage ·/.test(r.stderr), '[J] no usage summary line printed')
 }
@@ -444,7 +448,7 @@ console.log('[K] usage endpoint fails → launch unaffected')
   const r = await runLauncher(s.port, { env: fix.env })
   s.close()
   ok(r.status === 0, `[K] launch exits 0 despite usage HTTP 500 (got ${r.status})`)
-  ok(r.args?.includes('--system-prompt'), '[K] claude still launched despite the failed report')
+  ok(r.args?.includes('--system-prompt-file'), '[K] claude still launched despite the failed report')
   rmSync(fix.dir, { recursive: true, force: true })
 }
 

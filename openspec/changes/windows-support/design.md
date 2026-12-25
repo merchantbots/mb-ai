@@ -9,12 +9,16 @@
 3. **Child-process launch of `claude`** — `execa('claude', …)` in `src/launch.ts` / `doctor.ts`.
 4. **Token-file protection** — `writeFileSync(servers.json, { mode: 0o600 })` in `src/launch.ts`.
 5. **Path handling** — `node:os` `homedir()` + `node:path` `join()` (already portable).
+6. **Command-line length** — the `claude` argv (`src/launch.ts`), especially the ~30 KB system
+   prompt, against Windows' 32,767-char `CreateProcess` limit.
 
 Validated end-to-end on Ubuntu (Google Cloud Shell) via the real install path
 (`npm pack` → `npm i -g <tarball>` → `mb-ai`): launch, profile fetch, `servers.json`
 token-bake + mode 600, MCP round-trip (`whoami`), skills load, status-line → usage pipeline, and
-interactive `mb-ai login` backend auth all passed. The keychain **write** is the only step a
-headless Linux box can't exercise (no Secret Service) — that's the Windows box's job.
+interactive `mb-ai login` backend auth all passed. Then on a real Windows box the inline system
+prompt hit `spawn ENAMETOOLONG` — surface 6 above, which no non-Windows host exposes (their arg
+limit is megabytes). The keychain **write** is the only remaining step a headless Linux box can't
+exercise (no Secret Service) — that's the Windows box's job.
 
 ## Goals / Non-Goals
 
@@ -31,6 +35,12 @@ headless Linux box can't exercise (no Secret Service) — that's the Windows box
 
 ## Decisions
 
+- **System prompt goes to `claude` by file (`--system-prompt-file`), never inline.** Inline, the
+  ~30 KB prompt blew Windows' 32 KB command-line limit (`spawn ENAMETOOLONG`). `--system-prompt-file`
+  replaces the default prompt with identical semantics and is already verified against real `claude`
+  in `scripts/verify-flags.sh`. The file sits next to `servers.json`; it isn't secret, so no locked
+  mode. We did not file-ify `--settings` too (it's ~4 KB — removing the prompt leaves argv ~5 KB,
+  far under the limit); revisit only if the status line ever grows large.
 - **Keychain stays abstracted by `@napi-rs/keyring`.** It ships prebuilt `win32-x64`,
   `win32-arm64`, and `win32-ia32` binaries, resolved via optional dependencies with no postinstall,
   so it installs cleanly even when npm blocks install scripts. We add a write-failure guard rather
