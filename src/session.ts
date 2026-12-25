@@ -1,5 +1,6 @@
 import { Entry } from '@napi-rs/keyring'
 import { NeedsLogin, parseError } from './errors'
+import { warn } from './log'
 
 // ── Keychain ─────────────────────────────────────────────────────────────────
 // Token lives in the OS keychain, keyed by backend host, so dev and prod tokens
@@ -20,7 +21,21 @@ export function getToken(host: string): string | null {
 }
 
 export function setToken(host: string, token: string): void {
-  entry(host).setPassword(token)
+  // Best-effort, like getToken. The keychain (Windows Credential Manager / macOS Keychain /
+  // Linux Secret Service) only *persists* the login for next time; a write can fail when it's
+  // locked, disabled, or policy-restricted (common on locked-down corporate Windows). Don't abort
+  // — the caller already holds a valid token in memory for this session. Warn so the user knows
+  // they'll be prompted again next run (or can set MB_AI_TOKEN to skip the keychain). Never print
+  // the token itself (secrets stay out of logs).
+  try {
+    entry(host).setPassword(token)
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e)
+    warn(
+      `Couldn't save your login to the OS keychain (${detail}); continuing this session.\n` +
+        `  You'll be asked to log in again next time. To skip the keychain, set MB_AI_TOKEN=<jwt>.`,
+    )
+  }
 }
 
 export function clearToken(host: string): void {

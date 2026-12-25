@@ -36,6 +36,11 @@ assertions stable. It's a bundled `dependency` (tsup inlines it into `dist`), no
 
 - Claude Code does **not** expand `${VARS}` in `--mcp-config`, so the launcher bakes the token
   into `servers.json` (mode 600) — keep it a file, never an argv string.
+- The system prompt (~30 KB) must go to `claude` by **file**, not inline: `--system-prompt "<30KB>"`
+  overflows Windows' 32 KB command-line limit (`spawn ENAMETOOLONG`). `launch.ts` writes it to
+  `system-prompt.txt` next to `servers.json` and passes `--system-prompt-file` (same
+  replace-the-default semantics, small argv on every OS). `--system-prompt-file` verified in
+  `scripts/verify-flags.sh`.
 - Tool ids are `mcp__<server>__<tool>`; `--allowed-tools` / `--mcp-config` are variadic → emit last.
 - the version gate in `launch.ts` hard-blocks a launcher older than the profile's `minLauncherVersion`.
 - `profile.skills` is the MB skills **plugin**. `skills.ts` caches it under
