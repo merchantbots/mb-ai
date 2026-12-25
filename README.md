@@ -91,7 +91,7 @@ claude mcp add --transport http --scope user \
 claude mcp login hubspot
 ```
 
-- The first command prompts for the **client secret** — get it from the team password manager.
+- The first command prompts for the **client secret** — DM Ayush for this secret.
 - The second opens a browser to **sign in to HubSpot** as yourself.
 
 One-time per machine: the sign-in persists across restarts (re-run only if it's revoked or you
