@@ -78,6 +78,25 @@ OS keychain (Windows Credential Manager, macOS Keychain, or Linux Secret Service
 backend. If the keychain is unavailable or restricted, mb-ai warns and still runs the session — set
 `MB_AI_TOKEN` (see Advanced) to skip it entirely.
 
+## HubSpot (required)
+
+mb-ai acts in HubSpot **as you**, so sign in once per laptop before using mb-ai. The sign-in is
+stored in that machine's keychain, so HubSpot actions are attributable to you — not to a shared
+Claude account. **Until you do this, mb-ai returns only these setup steps for any request.**
+
+```bash
+claude mcp add --transport http --scope user \
+  --client-id 236ce35e-bde2-4ac3-a625-85be070e851b --client-secret \
+  --callback-port 8765 hubspot https://mcp.hubspot.com
+claude mcp login hubspot
+```
+
+- The first command prompts for the **client secret** — DM Ayush for this secret.
+- The second opens a browser to **sign in to HubSpot** as yourself.
+
+One-time per machine: the sign-in persists across restarts (re-run only if it's revoked or you
+reinstall; repeat on each machine you use).
+
 ## Updating
 
 Re-run the install to pull the latest release:
