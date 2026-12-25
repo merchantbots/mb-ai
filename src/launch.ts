@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { execa } from 'execa'
 import { VERSION, INSTALL_COMMAND } from './version'
 import { MbError } from './errors'
@@ -65,6 +66,9 @@ export function writeServersJson(host: string, profile: Profile, token: string):
 
   ensureDirs(host)
   const path = serversJsonPath(host)
+  // ponytail: mode 0o600 is a no-op on Windows (NTFS ignores Unix bits); there the token file falls
+  // back to the user-profile ACL (user + SYSTEM + Admins — other standard users can't read it).
+  // Harden with `icacls` only if that default proves too loose on a real box.
   writeFileSync(path, JSON.stringify({ mcpServers: servers }), { mode: 0o600 })
   return path
 }
@@ -77,8 +81,14 @@ export function writeServersJson(host: string, profile: Profile, token: string):
 export function buildArgs(profile: Profile, serversPath: string, pluginDirs: string[] = []): string[] {
   const args: string[] = []
 
-  // system prompt: inline string (not secret)
-  args.push('--system-prompt', profile.systemPrompt)
+  // System prompt: write to a file and pass by path, never inline. The prompt is ~30 KB, and
+  // inline `--system-prompt "<prompt>"` overflows Windows' 32 KB command-line limit → the whole
+  // launch dies with `spawn ENAMETOOLONG`. A file keeps argv tiny on every OS. `--system-prompt-file`
+  // replaces the default prompt, same semantics as the inline form. Not secret, so no locked mode
+  // (unlike servers.json); it sits next to servers.json in the backend's cache dir.
+  const promptPath = join(dirname(serversPath), 'system-prompt.txt')
+  writeFileSync(promptPath, profile.systemPrompt)
+  args.push('--system-prompt-file', promptPath)
 
   // MCP: our servers.json always (token already baked in). Isolation
   // (`--strict-mcp-config`, which makes claude ignore the user's own MCP config)
@@ -130,7 +140,10 @@ export async function execClaude(
   } catch (e: any) {
     if (e?.code === 'ENOENT') {
       throw new MbError(
-        '`claude` was not found on PATH. Install Claude Code first: npm i -g @anthropic-ai/claude-code',
+        '`claude` was not found on PATH. Install Claude Code first:\n' +
+          '  Windows:      irm https://claude.ai/install.ps1 | iex   (or: winget install Anthropic.ClaudeCode)\n' +
+          '  macOS/Linux:  npm i -g @anthropic-ai/claude-code\n' +
+          'Then open a new terminal so the install dir is on PATH.',
         'CLAUDE_NOT_FOUND',
         127,
       )

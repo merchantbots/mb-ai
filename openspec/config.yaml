@@ -1,0 +1,24 @@
+schema: spec-driven
+
+context: |
+  mb-ai is a thin launcher (pure Node/TypeScript, ESM, bundled with tsup) that wraps the real
+  `claude` CLI: it fetches a harness profile from the backend, writes a locked `servers.json`,
+  and execs `claude`. See CLAUDE.md for architecture; src/ is flat (config, session, profile,
+  launch, skills, usage, errors, ui, log, version) with commands under src/commands/.
+
+  Conventions:
+  - Distributed as prebuilt npm tarballs on GitHub Releases (`npm i -g <asset-url>`), never built
+    on the user's machine — keep `dist/` shippable and script-install-free.
+  - Secrets never land in argv or logs; the backend token is baked only into servers.json (mode 600).
+  - Conventional commit messages; author as the committer only (no AI co-author trailers).
+  - Verified facts about the real `claude` CLI get a "verified vs claude <version>" note.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
