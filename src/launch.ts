@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { execa } from 'execa'
 import { VERSION, INSTALL_COMMAND } from './version'
 import { MbError } from './errors'
@@ -80,8 +81,14 @@ export function writeServersJson(host: string, profile: Profile, token: string):
 export function buildArgs(profile: Profile, serversPath: string, pluginDirs: string[] = []): string[] {
   const args: string[] = []
 
-  // system prompt: inline string (not secret)
-  args.push('--system-prompt', profile.systemPrompt)
+  // System prompt: write to a file and pass by path, never inline. The prompt is ~30 KB, and
+  // inline `--system-prompt "<prompt>"` overflows Windows' 32 KB command-line limit → the whole
+  // launch dies with `spawn ENAMETOOLONG`. A file keeps argv tiny on every OS. `--system-prompt-file`
+  // replaces the default prompt, same semantics as the inline form. Not secret, so no locked mode
+  // (unlike servers.json); it sits next to servers.json in the backend's cache dir.
+  const promptPath = join(dirname(serversPath), 'system-prompt.txt')
+  writeFileSync(promptPath, profile.systemPrompt)
+  args.push('--system-prompt-file', promptPath)
 
   // MCP: our servers.json always (token already baked in). Isolation
   // (`--strict-mcp-config`, which makes claude ignore the user's own MCP config)

@@ -7,6 +7,12 @@ closes the gaps so a Windows (or Linux) desktop gets the same behavior macOS alr
 
 ## What Changes
 
+- **The system prompt is passed by file, not inline.** The ~30 KB prompt passed inline via
+  `--system-prompt "<prompt>"` overflows Windows' 32 KB command-line limit, so every launch died
+  with `spawn ENAMETOOLONG` (found during Windows testing — a hard, platform-specific crash).
+  `launch.ts` now writes the prompt to `system-prompt.txt` (next to `servers.json`) and passes
+  `--system-prompt-file`, which replaces the default prompt identically. Keeps argv small on every
+  OS; macOS/Linux were unaffected only because their arg limit is megabytes.
 - **Keychain write failures are handled.** `setToken` previously let a native keyring error escape
   raw (e.g. `KeyRevoked`) and aborted the run. It's now best-effort: on a write failure it warns
   (naming the OS credential store and the `MB_AI_TOKEN` fallback) and continues the session with
