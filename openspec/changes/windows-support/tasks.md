@@ -30,9 +30,12 @@
       and the written prompt file's contents match
 - [x] 4.3 Real install path proven on Linux: `npm pack` → `npm i -g <tarball>` → `mb-ai doctor` /
       `mb-ai` (launch, MCP, skills, usage) + interactive `mb-ai login` backend auth
-- [ ] 4.4 Windows: live Credential Manager round-trip — `mb-ai login` then a second run with no
-      re-login; `doctor` auth line reads `(keychain)`
-- [ ] 4.5 Windows: confirm `tar.exe` + native `claude` resolve and skills load
+- [x] 4.4 Windows: Credential Manager verified — `MB_AI_TOKEN` empty yet sign-in works (MCP
+      `whoami` returned the user); CredMan holds `api.merchantbots.com.mb-ai`. Login wrote it, the
+      launch read it back.
+- [x] 4.5 Windows (win32 x64): `--system-prompt-file` avoids `ENAMETOOLONG` (30 KB prompt);
+      `tar.exe` (bsdtar) extracted skills to a folder (22 loaded); native `claude` resolves; MCP +
+      token-bake + usage pipeline all pass
 
 ## 5. Follow-ups (not blocking this change)
 
