@@ -1,11 +1,17 @@
 {
   "name": "mb-ai",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "MerchantBots harness launcher — wraps Claude Code with the mb-ai profile.",
   "type": "module",
-  "bin": { "mb-ai": "dist/index.js" },
-  "files": ["dist"],
-  "engines": { "node": ">=18.17" },
+  "bin": {
+    "mb-ai": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",

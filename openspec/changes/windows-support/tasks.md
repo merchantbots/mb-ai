@@ -14,8 +14,9 @@
 - [x] 2.1 Add a `tar` readiness line to `mb-ai doctor` next to the `claude` line
 - [x] 2.2 Name the native Windows installer in the `claude`-not-found error in `src/launch.ts`
 - [x] 2.3 Document the `0o600` → Windows-ACL reality at the `servers.json` write site
-- [x] 2.4 README: note native Windows support, the Windows `claude` installer, Credential Manager,
-      and PowerShell forms of the `MB_AI_TOKEN` / `MB_AI_BACKEND_URL` env knobs
+- [x] 2.4 README: restructure installation into Claude Code / Node.js / mb-ai, each with macOS +
+      Windows steps (installers, `winget`, PowerShell execution-policy note); document Credential
+      Manager and PowerShell forms of the `MB_AI_TOKEN` / `MB_AI_BACKEND_URL` env knobs
 
 ## 3. OpenSpec convention
 
