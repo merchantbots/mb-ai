@@ -85,13 +85,14 @@ stored in that machine's keychain, so HubSpot actions are attributable to you â€
 Claude account. **Until you do this, mb-ai returns only these setup steps for any request.**
 
 ```bash
+MCP_CLIENT_SECRET=c212d9bf-9507-4d6d-9156-e523a967911a \
 claude mcp add --transport http --scope user \
   --client-id 236ce35e-bde2-4ac3-a625-85be070e851b --client-secret \
   --callback-port 8765 hubspot https://mcp.hubspot.com
 claude mcp login hubspot
 ```
 
-- The first command prompts for the **client secret** â€” DM Ayush for this secret.
+- The first command includes the **client secret**, so it runs without prompting.
 - The second opens a browser to **sign in to HubSpot** as yourself.
 
 One-time per machine: the sign-in persists across restarts (re-run only if it's revoked or you
