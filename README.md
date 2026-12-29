@@ -84,16 +84,20 @@ mb-ai acts in HubSpot **as you**, so sign in once per laptop before using mb-ai.
 stored in that machine's keychain, so HubSpot actions are attributable to you — not to a shared
 Claude account. **Until you do this, mb-ai returns only these setup steps for any request.**
 
+mb-ai gives you the full setup command when you first need HubSpot, with the **client secret
+filled in from the backend** — the secret is never stored in this public repo. It looks like
+this (mb-ai substitutes the real secret for `$SECRET`):
+
 ```bash
-MCP_CLIENT_SECRET=c212d9bf-9507-4d6d-9156-e523a967911a \
+MCP_CLIENT_SECRET=$SECRET \
 claude mcp add --transport http --scope user \
   --client-id 236ce35e-bde2-4ac3-a625-85be070e851b --client-secret \
   --callback-port 8765 hubspot https://mcp.hubspot.com
 claude mcp login hubspot
 ```
 
-- The first command includes the **client secret**, so it runs without prompting.
-- The second opens a browser to **sign in to HubSpot** as yourself.
+- Run the command **mb-ai gives you** (it carries the real secret) — not the `$SECRET` placeholder above.
+- `claude mcp login` opens a browser to **sign in to HubSpot** as yourself.
 
 One-time per machine: the sign-in persists across restarts (re-run only if it's revoked or you
 reinstall; repeat on each machine you use).
